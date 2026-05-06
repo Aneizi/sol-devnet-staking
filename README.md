@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sol Devnet Staking
 
-## Getting Started
+A minimal dApp to connect a Solana wallet and stake SOL to a validator on **devnet**. Built with Next.js, `@solana/web3.js`, and the Solana wallet adapter. Uses the free public devnet RPC (`api.devnet.solana.com`).
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Stake in 5 steps
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Switch your wallet to devnet.**
+   Phantom: Settings → Developer Settings → Testnet Mode → Devnet.
+   Solflare: Settings → Network → Devnet.
 
-## Learn More
+2. **Connect your wallet.** Click *Select Wallet* in the top-right.
 
-To learn more about Next.js, take a look at the following resources:
+3. **Get devnet SOL.** Click *Airdrop 1 SOL*. (You need ~0.003 SOL for rent + fees on top of whatever you stake.)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. **Pick a validator and stake.**
+   - Choose a validator from the dropdown (sorted by total stake).
+   - Enter the amount of SOL.
+   - Click *Stake to Validator* and approve the transaction.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+5. **Wait one epoch.** Your stake account appears in *Your stake accounts* with status `activating`. Devnet epochs are ~1–2 hours; once it flips to `active`, you're earning rewards.
 
-## Deploy on Vercel
+## Unstake
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Click **Deactivate** on the stake account. Approve the tx.
+2. Wait for the next epoch — status flips to `inactive`.
+3. Click **Withdraw** to send the SOL back to your wallet.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## States
+
+| State          | Meaning                                          |
+| -------------- | ------------------------------------------------ |
+| `activating`   | Delegated; will activate at next epoch boundary  |
+| `active`       | Earning rewards                                  |
+| `deactivating` | Cooling down; withdrawable at next epoch         |
+| `inactive`     | Ready to withdraw                                |
+
+## Project layout
+
+```
+src/
+├── app/                    Next.js App Router pages + layout
+├── components/
+│   ├── wallet-provider.tsx ConnectionProvider(devnet) + WalletProvider
+│   ├── wallet-button.tsx   WalletMultiButton (client-only)
+│   ├── status-banner.tsx   Tx status toasts
+│   └── staking-dashboard.tsx All staking UI + hooks
+└── lib/
+    ├── format.ts           lamports → SOL helpers
+    └── staking.ts          Build create+delegate / deactivate / withdraw txs
+```
+
+## Notes
+
+- Every successful tx links to https://explorer.solana.com (devnet) so you can inspect it on chain.
+- Devnet airdrops are rate-limited. If `Airdrop 1 SOL` fails, wait a minute and try again, or use https://faucet.solana.com.
+- The dApp creates a **new stake account** for each stake action. You can have many.
